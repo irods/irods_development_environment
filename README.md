@@ -33,17 +33,37 @@ $ git clone https://github.com/irods/irods_client_icommands.git /full/path/to/ic
 ```
 $ mkdir /full/path/to/irods_build_output_dir
 $ mkdir /full/path/to/icommands_build_output_dir
-$ mkdir /full/path/to/packages_output_dir
+$ mkdir -p /full/path/to/packages_output_dir/Ubuntu_24
 ```
-Note: It may be useful to keep separate build directories across OS flavors and iRODS branches in order to ensure correctness of builds.
+Note: It may be useful to keep separate build directories across OS flavors and iRODS branches in order to ensure correctness of builds. If you will be using the packages later to build plugins, the OS directory inside the packages directory must be named as follows, otherwise the plugin build process will not find them.
+
+| OS | Directory name |
+| --- | --- |
+| Ubuntu 22.04 | `Ubuntu_22` |
+| Ubuntu 24.04 | `Ubuntu_24` |
+| Ubuntu 26.04 | `Ubuntu_26` |
+| Debian 12 | `Debian gnu_linux_12` |
+| Debian 13 | `Debian gnu_linux_13` |
+| Rocky Linux 9 | `Rocky linux_9` |
+| Rocky Linux 10 | `Rocky linux_10` |
+
+The directory names must match the names in the table exactly, including capitalization and spaces.
+
+The examples in this document use `Ubuntu_24`. Replace it with the directory name for your OS from the table above, and quote the path since some names contain spaces.
+
+The packages directory tree could look like the following:
+```
+$ ls /full/path/to/packages_output_dir
+'Rocky linux_9'  Ubuntu_24
+```
 
 3. Build the Docker images:
 ```
 $ cd /full/path/to/irods_development_environment_repository_clone
-$ DOCKER_BUILDKIT=1 docker build -f irods_core_builder.rocky9.Dockerfile -t irods-core-builder-rocky9 .
-$ DOCKER_BUILDKIT=1 docker build -f irods_core_builder.ubuntu24.Dockerfile -t irods-core-builder-m:ubuntu-24.04 .
-$ DOCKER_BUILDKIT=1 docker build -f irods_core_builder.debian12.Dockerfile -t irods-core-builder-m:debian-12 .
-$ DOCKER_BUILDKIT=1 docker build -f irods_runner.rocky9.Dockerfile -t irods-runner-rocky9 .
+$ DOCKER_BUILDKIT=1 docker build -f irods_core_builder.el9.Dockerfile -t irods-core-builder-rocky9 .
+$ DOCKER_BUILDKIT=1 docker build -f irods_core_builder.ubuntu24.Dockerfile -t irods-core-builder-ubuntu24 .
+$ DOCKER_BUILDKIT=1 docker build -f irods_core_builder.debian12.Dockerfile -t irods-core-builder-debian12 .
+$ DOCKER_BUILDKIT=1 docker build -f irods_runner.el9.Dockerfile -t irods-runner-rocky9 .
 $ DOCKER_BUILDKIT=1 docker build -f irods_runner.ubuntu24.Dockerfile -t irods-runner-ubuntu24 .
 ```
 
@@ -55,7 +75,7 @@ $ docker run --rm \
              -v /full/path/to/irods_build_output_dir:/irods_build \
              -v /full/path/to/icommands_repository_clone:/icommands_source:ro \
              -v /full/path/to/icommands_build_output_dir:/icommands_build \
-             -v /full/path/to/packages_output_dir:/irods_packages \
+             -v /full/path/to/packages_output_dir/Ubuntu_24:/irods_packages \
              irods-core-builder-ubuntu24
 ```
 
@@ -104,7 +124,7 @@ If you wish to build a remote repository, you can omit the volume mounts for the
 docker run --rm \
            -v /full/path/to/irods_build_output_dir:/irods_build \
            -v /full/path/to/icommands_build_output_dir:/icommands_build \
-           -v /full/path/to/packages_output_dir:/irods_packages \
+           -v /full/path/to/packages_output_dir/Ubuntu_24:/irods_packages \
            irods-core-builder-ubuntu24 \
            --irods-repo-url https://github.com/my-cool-username/irods \
            --irods-repo-branch my-wonderful-changes
@@ -114,14 +134,14 @@ If no volume mount is provided for the iRODS (or iCommands) repository and `--ir
 
 For completeness, it should be noted that host-side build caches are not necessary to maintain, either. Therefore, here is the minimal line for running the builder:
 ```bash
-docker run -v /full/path/to/packages_output_dir:/irods_packages irods-core-builder-ubuntu24
+docker run -v /full/path/to/packages_output_dir/Ubuntu_24:/irods_packages irods-core-builder-ubuntu24
 ```
 
 ### How to run (e.g. Ubuntu 24)
 1. Run iRODS Runner container:
 ```
 $ docker run -d --name irods-runner-ubuntu24_whatever \
-             -v /full/path/to/packages_output_dir:/irods_packages:ro \
+             -v /full/path/to/packages_output_dir/Ubuntu_24:/irods_packages:ro \
              irods-runner-ubuntu24
 ```
 2. Open a shell inside the running container:
@@ -148,7 +168,7 @@ You may have to restart any running docker/containerd daemons after making this 
 Now, when starting the runner container, you will need some additional arguments:
 ```
 $ docker run -d --name irods-runner-ubuntu24_whatever \
-             -v /full/path/to/packages_output_dir:/irods_packages:ro \
+             -v /full/path/to/packages_output_dir/Ubuntu_24:/irods_packages:ro \
              --privileged \
              --cap-add SYS_ADMIN \
              --security-opt seccomp=unconfined \
@@ -423,7 +443,7 @@ In addition to the build and package volume mounts, there also needs to be a vol
 Build the plugin builder like this (use whatever image tag that you wish):
 ```bash
 DOCKER_BUILDKIT=1 docker build -f plugin_builder.ubuntu24.Dockerfile -t irods-plugin-builder:ubuntu-24.04 .
-DOCKER_BUILDKIT=1 docker build -f plugin_builder.rocky9.Dockerfile -t irods-plugin-builder:rocky9 .
+DOCKER_BUILDKIT=1 docker build -f plugin_builder.el9.Dockerfile -t irods-plugin-builder:rocky9 .
 ```
 
 And run the plugin builder like this, e.g. ubuntu:24.04:
@@ -432,9 +452,11 @@ docker run --rm \
            -v /full/path/to/irods_plugin_repository_clone:/irods_plugin_source \
            -v /full/path/to/plugin_build_output_dir:/irods_plugin_build \
            -v /full/path/to/plugin_packages_output_dir:/irods_plugin_packages \
-           -v /full/path/to/built_irods_packages_dir:/irods_packages \
+           -v /full/path/to/packages_output_dir:/irods_packages \
            irods-plugin-builder:ubuntu-24.04 --build_directory /irods_plugin_build
 ```
+
+**Note:** Mount the parent of the OS-specific packages directory at `/irods_packages` (i.e. `/full/path/to/packages_output_dir`, not `/full/path/to/packages_output_dir/Ubuntu_24`). See [Prerequisites](#prerequisites) for the directory names.
 
 ## How to Build iRODS externals
 
