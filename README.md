@@ -59,6 +59,20 @@ $ docker run --rm \
              irods-core-builder-ubuntu24
 ```
 
+**Note:** If you plan to build plugins with these packages, add an OS-specific subdirectory to the host side of the `/irods_packages` mount (e.g. `/full/path/to/packages_output_dir/Ubuntu_24`), because the plugin builder looks for the packages there. Quote the path, since some names contain spaces:
+
+| OS | Subdirectory |
+| --- | --- |
+| Ubuntu 22.04 | `Ubuntu_22` |
+| Ubuntu 24.04 | `Ubuntu_24` |
+| Ubuntu 26.04 | `Ubuntu_26` |
+| Debian 12 | `Debian gnu_linux_12` |
+| Debian 13 | `Debian gnu_linux_13` |
+| Rocky Linux 9 | `Rocky linux_9` |
+| Rocky Linux 10 | `Rocky linux_10` |
+
+The subdirectory name must match the table exactly, including capitalization and spaces. Otherwise the plugin builder will not find the packages.
+
 Usage notes (available by running the above docker container with -h):
 ```
 Builds iRODS repository, installs the dev/runtime packages, and then builds iCommands
@@ -435,6 +449,8 @@ docker run --rm \
            -v /full/path/to/built_irods_packages_dir:/irods_packages \
            irods-plugin-builder:ubuntu-24.04 --build_directory /irods_plugin_build
 ```
+
+**Note:** Mount the parent of the OS-specific packages directory at `/irods_packages` (i.e. `/full/path/to/packages_output_dir`, not `/full/path/to/packages_output_dir/Ubuntu_24`). See [How to build](#how-to-build-eg-ubuntu-24) for the directory names.
 
 ## How to Build iRODS externals
 
